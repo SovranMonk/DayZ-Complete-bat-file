@@ -1,0 +1,137 @@
+@echo off
+set serverName=Server Name
+set serverLocation="PATH\steamapps\common\DayZServer"
+set serverPort=PORT
+set serverConfig=serverDZ.cfg
+set serverCPU=2
+set steamcmdPath=steamcmd.exe
+set modidsFile=modids.txt
+
+:: Mapping of mod IDs to folder names (for symlinks)
+set "modMap[1559212036]=@cf"
+set "modMap[2139122445]=@Dabs Framework"
+set "modMap[2264156847]=@VPPAdminTools"
+
+
+title %serverName% batch - Auto Restart + Mod Updater
+cd /d "%serverLocation%"
+
+:start
+echo [%date% %time%] %serverName% - === SERVER RESTART CYCLE STARTED ===
+echo [%date% %time%] %serverName% - Killing any running server...
+taskkill /f /im DayZServer_x64.exe >nul 2>&1
+
+echo [%date% %time%] %serverName% - Updating mods via SteamCMD...
+if exist "%steamcmdPath%" (
+    for /f "tokens=*" %%a in (%modidsFile%) do (
+        echo [%date% %time%] Updating mod ID: %%a
+        "%steamcmdPath%" +login steamloginid +force_install_dir . +workshop_download_item 221100 %%a validate +quit >nul 2>&1
+    )
+    echo [%date% %time%] %serverName% - Mods updated!
+) else (
+    echo [%date% %time%] WARNING: %steamcmdPath% not found! Download it.
+)
+
+echo [%date% %time%] %serverName% - Copying mod keys...
+if not exist keys mkdir keys
+for /d %%d in (@*) do (
+    if exist "%%d\Keys\*.bikey" (
+        copy "%%d\Keys\*.bikey" keys\ >nul
+        echo [%date% %time%] Copied keys from %%d
+    )
+)
+
+echo [%date% %time%] %serverName% - Creating mod symlinks...
+for /f "tokens=*" %%a in (%modidsFile%) do (
+    call set "modName=%%modMap[%%a]%%"
+    if defined modName (
+        if not exist "!modName!" (
+            mklink /D "!modName!" "steamapps\workshop\content\221100\%%a" >nul 2>&1
+            echo [%date% %time%] Created symlink for !modName! (%%a)
+        )
+    )
+)
+
+echo [%date% %time%] %serverName% - Starting server...
+start /b "" "DayZServer_x64.exe" -config=%serverConfig% -port=%serverPort% "-profiles=Profiles" "-mod=@cf;@Dabs Framework;@VPPAdminTools" -servermod= -cpuCount=%serverCPU% -dologs -adminlog -netlog -freezecheck
+
+echo [%date% %time%] %serverName% - Server launched, monitoring...
+:monitorloop
+timeout /t 10 /nobreak >nul
+tasklist /fi "imagename eq DayZServer_x64.exe" 2>nul | find /i "DayZServer_x64.exe" >nul
+if errorlevel 1 (
+    echo [%date% %time%] %serverName% - SERVER STOPPED! Restarting in 10s...
+    taskkill /f /im DayZServer_x64.exe >nul 2>&1
+    timeout /t 10 /nobreak >nul
+    goto start
+)
+echo [%date% %time%] %serverName% - Server OK [2310]
+goto monitorloop@echo off
+set serverName=Server Name
+set serverLocation="PATH\steamapps\common\DayZServer"
+set serverPort=PORT
+set serverConfig=serverDZ.cfg
+set serverCPU=2
+set steamcmdPath=steamcmd.exe
+set modidsFile=modids.txt
+
+:: Mapping of mod IDs to folder names (for symlinks)
+set "modMap[1559212036]=@cf"
+set "modMap[2139122445]=@Dabs Framework"
+set "modMap[2264156847]=@VPPAdminTools"
+
+
+title %serverName% batch - Auto Restart + Mod Updater
+cd /d "%serverLocation%"
+
+:start
+echo [%date% %time%] %serverName% - === SERVER RESTART CYCLE STARTED ===
+echo [%date% %time%] %serverName% - Killing any running server...
+taskkill /f /im DayZServer_x64.exe >nul 2>&1
+
+echo [%date% %time%] %serverName% - Updating mods via SteamCMD...
+if exist "%steamcmdPath%" (
+    for /f "tokens=*" %%a in (%modidsFile%) do (
+        echo [%date% %time%] Updating mod ID: %%a
+        "%steamcmdPath%" +login steamloginid +force_install_dir . +workshop_download_item 221100 %%a validate +quit >nul 2>&1
+    )
+    echo [%date% %time%] %serverName% - Mods updated!
+) else (
+    echo [%date% %time%] WARNING: %steamcmdPath% not found! Download it.
+)
+
+echo [%date% %time%] %serverName% - Copying mod keys...
+if not exist keys mkdir keys
+for /d %%d in (@*) do (
+    if exist "%%d\Keys\*.bikey" (
+        copy "%%d\Keys\*.bikey" keys\ >nul
+        echo [%date% %time%] Copied keys from %%d
+    )
+)
+
+echo [%date% %time%] %serverName% - Creating mod symlinks...
+for /f "tokens=*" %%a in (%modidsFile%) do (
+    call set "modName=%%modMap[%%a]%%"
+    if defined modName (
+        if not exist "!modName!" (
+            mklink /D "!modName!" "steamapps\workshop\content\221100\%%a" >nul 2>&1
+            echo [%date% %time%] Created symlink for !modName! (%%a)
+        )
+    )
+)
+
+echo [%date% %time%] %serverName% - Starting server...
+start /b "" "DayZServer_x64.exe" -config=%serverConfig% -port=%serverPort% "-profiles=Profiles" "-mod=@cf;@Dabs Framework;@VPPAdminTools" -servermod= -cpuCount=%serverCPU% -dologs -adminlog -netlog -freezecheck
+
+echo [%date% %time%] %serverName% - Server launched, monitoring...
+:monitorloop
+timeout /t 10 /nobreak >nul
+tasklist /fi "imagename eq DayZServer_x64.exe" 2>nul | find /i "DayZServer_x64.exe" >nul
+if errorlevel 1 (
+    echo [%date% %time%] %serverName% - SERVER STOPPED! Restarting in 10s...
+    taskkill /f /im DayZServer_x64.exe >nul 2>&1
+    timeout /t 10 /nobreak >nul
+    goto start
+)
+echo [%date% %time%] %serverName% - Server OK [2310]
+goto monitorloop
